@@ -1,0 +1,103 @@
+name: Publicar FUFO 26.12.1608
+on:
+  push:
+    branches: [distribucion-26.12.1608]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Comprobar el instalador y publicar la actualización estable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          exe=FUFO_Engineering_Setup_26.12.1608_x64.exe
+          while read -r sha; do
+            for n in 1 2 3; do
+              if gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/git/blobs/$sha" > part && test "$(git hash-object part)" = "$sha"; then break; fi
+              sleep 3
+            done
+            test "$(git hash-object part)" = "$sha"
+            cat part >> "$exe"
+          done <<'PARTS'
+          4df3a4dbb1f6cd8ec5c074b162d16bbf3474403d
+          e6aead939ef1664661656f486cf665fc358d807d
+          5c1cc23ef165bd572ea3d676607dd5b01971bea4
+          4f6463da1af3483b3c714794cc0662ae7af7d302
+          306410734a9560f6d33d3c68a1226d4f58939525
+          d2b1b59936ba9898f6d2774cadb2a91ca71531f1
+          d9eb6b067b1d978c089d51b0c7c022b5349fa088
+          43fce60778d93e2586c4b429a323c08b062e741e
+          dba97d097e82da15ec3b130dd1c55c329b0b87a4
+          81ea2ac4d37066439e753d728d5b14de81db9c0b
+          56687adbac830707d335eefe13ebf1adb3e7ce80
+          f01ac7d4671745fd1ae6b248d286b55330954da6
+          1837ba29ac944ef46f2cb06e2b8f4b88b3e101cd
+          caa1dad78a7c5b55c1d86ab45af713b679bfc77c
+          464858beac15d5e08634af8121d8ab9ba739d36f
+          4e9bf27e383f92f315ae1cd96050e825bca3df0c
+          ffe5bd80f32b54779faa9693ae12a25d3f9557da
+          c05cdb348634cba52aa5cfafb00567018947d8a3
+          b2689aad4197c613606c94c607498c0fba61f469
+          0c90a68a430981afc250f7bd9c999105a95f1275
+          7839443145ef8177c11ded2d2405df5d504bfd3e
+          3d923c12ef915fa4496c1ef4126a0eda680dfc40
+          0347904f13b0990c3b0bcd8bec3c6da6efd4f747
+          968eaeeb9c6b3ae56ad6b67b55ac0bb061e4b07a
+          63faf49a9fab4196f4dc0628aba228aadb782316
+          a84087db0328a66d982c0faa71b7f835238ced8a
+          e085b4e81729ad5c9e84c48ae8f5fd9c2c2eea51
+          de915c3f797dd1a9bfc67e45e70e4f14f1e05b14
+          59f23ccfc66b6d43d4c70829193aa7a17f55055b
+          88c76fa49235b062f33db452f231b0ab095c7595
+          55e2b62457696da588ba5b1052725457f319dc04
+          7a78073be88145b0aec5e53e25325c3207f36bf7
+          81079b3a484714895782873997cd6657c7308b8a
+          23d7c792c42c5acffbb68d4525e92140491e2819
+          f88fc20f47f6b51f5c6fd07df76207c6cba4ba3c
+          d3135490004d69751696872f1a460f3f6e281960
+          5eaad1cc766b84152a37504d65810b9fcfb50214
+          8ebde736fd1fd62ae5c02f47eb1e1a2e83997ffb
+          12117d968cd3e822cc03e0fd391babf5127f55be
+          1e55d9a4e3ac872530f01c5fd70a028d1c10386a
+          29b1914b612cdac2538ed95ef014d7cb723308bd
+          51d567a9bd1af0681cb53456036074eaa8da17cc
+          ef661dc9a5c4bd8714aaa84f46ce4596b5c6e0f5
+          7162c65504e06496a998667f0f002a11c56d66c0
+          0564e1c9dba2fc09855eed17582279652689ef22
+          fd9d5e349af28860ba6cf83bfc496b37efdd4245
+          d4528f337f841273524ea8c7a7edc108db676de5
+          9b5e99a01b69f93abe5cf032c90e7f0d7a8bf0c1
+          a6407754c1c191b69a7b2e56c68b9fdcf33b66ae
+          ead6197cd090c397c7390751ad3b062c5dddcb16
+          269574ae7843de276d712210b1fc66d0eb6b987e
+          be109516eb57bc1be28608f5d459ad33081b3155
+          1d3c3441d780992554084294c3c00de9bcc72924
+          06837fe021b361c1de97021ff0e535eeab538ad5
+          7242406f9824b9fe15d5b85c274b65db80a7f1d8
+          277afe05c1318e92fabbbf78b21de83ac4860b3c
+          32c727cecc4253a3284e7429ef5de1e5f24fd66d
+          10eaf685f958f121df709d94a6ed9d7fb9592916
+          7ff7b567023e602c4f594a7a3bac69b9c47d1c08
+          dc8770bea30f74bddabed2ce640918bc37b83539
+          8bad972aef011c4a0d6b034fa6267f0a2b8ab873
+          5816e804e76b0e35f0ecaaa8672cd1a00de6fc7d
+          PARTS
+          echo "5f527ec76c1debde663e97be5c08b09bb633a7142cf16f6fc13b1b24f055c553  $exe" > SHA256SUMS
+          sha256sum --check SHA256SUMS
+          cat > notas.md <<'END'
+          ## FUFO Engineering 26.12.1608
+          - Telemetría con historial configurable, escalas independientes y porcentajes de pedales.
+          - Borde amarillo opcional, avisos de estado y asignaciones separadas para Overlays y Academia.
+          - Visibilidad de Academia según el estado de conducción.
+          - Edición directa de overlays y mejoras de columnas y escalado en Standing y Relative.
+          - Perfiles independientes de Engineering y Widgets.
+          
+          ## Instalación
+          Si actualizas desde la 1607 original, cierra LMU antes de iniciar la actualización. Cierra Engineering y Widgets cuando lo pida el instalador y elige **Actualizar** para conservar tus datos. A partir de la 1608 el actualizador permite mantener LMU abierto.
+          END
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = v26.12.1607
+          gh release create v26.12.1608 "$exe" SHA256SUMS --repo "$GITHUB_REPOSITORY" --target main --latest --title 'FUFO Engineering 26.12.1608 · Telemetría, overlays y asignaciones' --notes-file notas.md
