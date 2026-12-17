@@ -1,0 +1,188 @@
+name: Publicar FUFO 26.12.1701
+on:
+  push:
+    branches: [distribucion-26.12.1701]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Reconstruir y comprobar instalador
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = v26.12.1608
+          mkdir dist profiles
+          exe=dist/FUFO_Engineering_Setup_26.12.1701_x64.exe
+          while read -r sha; do
+            for n in 1 2 3; do
+              if gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/git/blobs/$sha" > part && test "$(git hash-object part)" = "$sha"; then break; fi
+              sleep 3
+            done
+            test "$(git hash-object part)" = "$sha"
+            cat part >> "$exe"
+          done <<'PARTS'
+          47f038617f2d7bc8f2e24705c69f8c9f0e1a4e2d
+          713cae733fac6ff14de6c060374e1e16d7f16863
+          1da32a2f80b7428285754f2c6f5b9428ab6fdd0f
+          ec22134f5237495a8eb5e28368fb948f929fa46a
+          2f9653eae1eda8ba71739f9cdeff7463abc228a4
+          b2e1e71bef4e928a92916fb293d3aae3333a912d
+          6673d082607f3a5718f4a6271220ea60d76db631
+          0dcbfd90b032d2220e47a79d2ab0fc53e3330a74
+          1f5e9515f10dcc3c6f03967a36786db9b8156f58
+          628ae5a8227175bb55c2b34fe127a999f837c24a
+          7b5b021dc7caae25f9a9f5b84a9c16c0037f0594
+          c42e8dbfda287e14e7bf1acc5c37e63f297f8985
+          c4f75a94902191e658a6a77dc66fc80de7c24247
+          d884411076030f03ba3dbb1be3adddc219705624
+          567c271db480a0303d813f16999bcc8b06333cdc
+          f3990b400e4214d86b97b7da79787e78913e453c
+          febb63e6e15d9fda5eb86223ffa12a8a80a78691
+          ac37a9b5b5c3ecb0aea72a71870d079aa75a9ca4
+          4e932a674de09db72221f45d8e7d06ee5c32854a
+          a0a299fe9812971553823972150fd3c2f68f5183
+          4276d0e602235358dda7bb20f5d2d3db6aab5f0d
+          73686a5ebff75acf73f97cc330ac0d2c377dd0bd
+          e97cc9284c2e34e10299941571bec9125e69b6b4
+          f15dea0f4d1ec38edb95553c4ca1e4272f383721
+          bbf38d8e8f7537bf2ed0480d3860e7fbd36d71af
+          6c8d15d43e04fece15a3950ce5c879125e35a80b
+          5c3070ec22b2911244724524d5c7835ccffbf53e
+          3c65195764009bd6e34f9bcf221333008801d7e5
+          d3c7f8c51dc8ed629de61d4dc76a5f09f13a6f82
+          88c45159a9fd21cf5140492ae28d6970bde72f48
+          82df826cb75a8f1f8d3d7c08952857ff9173430a
+          808594013bb25b4f57314c28da3f2e55427e916a
+          11cf35d0a0a432cff74c232f181f6e6878940a31
+          ff8e5b0c985d13df2a01ba909758cc1cc4ae0cf0
+          cbe8c4cbac8e7bd801bfd10a4a0686654341b32c
+          61ed11101748c38c9bf0a0e8a7d0eee40203117b
+          b65700bd76d5e63571b6ca95536ebf8990af2281
+          bb0791f59760da87bf417632d1a0e99723936478
+          838ade16403660f55332fa68ce7d7805b3cac852
+          d44fa50e0fbf819f5ba7db5a2c3ca2e0a022c61d
+          c5d2da0ef0e07d0858f5d560d1354dbf18719760
+          aec657125540ed0af261e92ccd152ae41bd07267
+          44643cc7d63a9be6d0b027babe06f9c6e513c52c
+          37e1567fa15741232231841ac36ea490da83286d
+          fded6cc99aad435fb94ece89f36bd515513792c8
+          8e58e23add847c6c92e229ed450465eac18e7ede
+          db0be1a7d1ce271111a81d6013ad83823a124c44
+          51c3599d5a856acee6448bf180406c3080050b9d
+          4b1574de484d4361200d26bf3c1315c8f2b9f15f
+          98a96a2a006289788783197134f25834d35fa474
+          075c265a058d3bab5878fdf9a60a42bc569180ec
+          124d97d028f3f0c672f81d94acab486f5c2a74ea
+          0666d5f2bae09c58a21dbbc12d9e7e11b680b1b1
+          319e227dcdd441df8a2402d2d89a7db617ee3b81
+          ecd0390f2e542244e08a868d8b0979d204041293
+          d7986efd733d66faab4670b1a5c27f7d3bc443d0
+          c968a1b8e2cebd0ded0cc9272380f9a4bccad2de
+          0c628edfee512b103d3c8fae0b383badafef0e7a
+          7756d8f7944ce89f89e94f8735a227fd552e1b70
+          71f73ad0c386a3c58cee08afeee85cbf95ccf02f
+          6611eed3ba6fa7f5914b9c220a2ecf4ba8609720
+          ec608d8f308e3e7fdd27602cf9f6e92d8e454e05
+          PARTS
+          echo "184ee92b70dd8171ee8f671765e88c72c457071ef03b209c0c531c53561374de  FUFO_Engineering_Setup_26.12.1701_x64.exe" > dist/SHA256SUMS
+          (cd dist && sha256sum -c SHA256SUMS)
+          sudo apt-get update -qq && sudo apt-get install -y msitools
+          tail -c 454118912 "$exe" > setup.msi
+          msiextract -C extracted setup.msi >/dev/null
+          test "$(find extracted -type f | wc -l)" = 951
+          msiinfo export setup.msi Property | grep -q $'ProductVersion\t26.12.1701'
+          cp 'extracted/FUFO Engineering/FUFO Engineering/FUFO Engineering.exe' profiles/Engineering.exe
+          cp 'extracted/FUFO Engineering/FUFO Widgets/FUFO Widgets.exe' profiles/Widgets.exe
+          echo '40e161080e928eecad89802b95d22fa75f6afd588787616b559c195e2a614428  Engineering.exe' > profiles/SHA256SUMS
+          echo 'ae19801e454927dc8c4ace2fa4679889d327da2be2cc5410340c09e2ed18e32a  Widgets.exe' >> profiles/SHA256SUMS
+          (cd profiles && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador-1701
+          path: dist/
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: perfiles-1701
+          path: profiles/
+          compression-level: 0
+          retention-days: 1
+  windows:
+    needs: verify
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: perfiles-1701
+          path: profiles
+      - name: Verificar Engineering y Widgets en Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $Root = (Resolve-Path profiles).Path
+          $Manifest = @{}
+          Get-Content (Join-Path $Root 'SHA256SUMS') | ForEach-Object {
+            if ($_ -notmatch '^([0-9a-fA-F]{64})\s+(Engineering|Widgets)\.exe$') { throw "Invalid checksum manifest: $_" }
+            $Manifest[$matches[2]] = $matches[1].ToLowerInvariant()
+          }
+          if ($Manifest.Count -ne 2 -or $Manifest.Engineering -eq $Manifest.Widgets) { throw 'Duplicate or incomplete readers' }
+          foreach ($Mode in @('Engineering','Widgets')) {
+            $Exe = Join-Path $Root "$Mode.exe"
+            $Hash = (Get-FileHash -LiteralPath $Exe -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($Hash -ne $Manifest[$Mode]) { throw "Hash mismatch: $Mode" }
+            $Stdout = Join-Path $Root "$Mode.json"
+            $Stderr = Join-Path $Root "$Mode.stderr"
+            $Process = Start-Process -FilePath $Exe -ArgumentList '--fufo-profile-check' -RedirectStandardOutput $Stdout -RedirectStandardError $Stderr -PassThru
+            if (-not $Process.WaitForExit(30000)) {
+               Stop-Process -Id $Process.Id -Force
+               throw "Profile probe timeout: $Mode"
+            }
+            if ($Process.ExitCode -ne 0) { throw "Profile probe failed for $Mode" }
+            $Info = Get-Content -Raw -LiteralPath $Stdout | ConvertFrom-Json
+            $Port = if ($Mode -eq 'Engineering') { '8776' } else { '8777' }
+            if ($Info.mode -ne $Mode.ToLowerInvariant() -or $Info.port -ne $Port -or $Info.release -ne 'v26.12.1701') {
+               throw "Incorrect profile: $($Info | ConvertTo-Json -Compress)"
+            }
+            Write-Host "Verified exact MSI binary: $Mode $Port $Hash"
+          }
+  publish:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: instalador-1701
+      - name: Publicar actualización estable para Engineering y Widgets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          exe=FUFO_Engineering_Setup_26.12.1701_x64.exe
+          sha256sum -c SHA256SUMS
+          cat > notas.md <<'END'
+          ## FUFO Engineering 26.12.1701 · Academia
+
+          - Catálogo LMU al arrancar: actualización solo cuando aparecen novedades.
+          - Filtros de circuito, trazado, categoría y coche; bloqueo de los cuatro durante una sesión, con piloto y referencia seleccionables.
+          - Selección del coche y categoría en la importación MoTeC; unificación de Lexus RC F GT3 y Porsche 911 GT3 R / 992 / 911GT3R Custom Team en LMGT3.
+          - Editor de overlays de Academia y vista previa del aviso de frenada.
+          - Telemetría: tamaños horizontal y vertical independientes, altura de pedales vinculada y ventana de tiempo configurable.
+          - Trazada: zoom, distancias por delante y detrás de 10 a 200 m, ajustes alineados.
+          - Tiempo de la referencia seleccionada junto al selector.
+
+          ## Actualización
+          Engineering detectará la nueva versión al arrancar y solicitará autorización; el instalador actualizará tanto Engineering como Widgets. Cierra ambos servicios cuando lo solicite el instalador y elige **Actualizar**, no Reparar, para conservar los datos y las configuraciones. Se conserva la versión anterior como alternativa.
+          END
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = v26.12.1608
+          gh release create v26.12.1701 "$exe" SHA256SUMS --repo "$GITHUB_REPOSITORY" --target main --latest --title 'FUFO Engineering 26.12.1701 · Academia' --notes-file notas.md
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name | grep -Fx v26.12.1701
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[] | select(.name=="FUFO_Engineering_Setup_26.12.1701_x64.exe") | .digest' | grep -Fx 'sha256:184ee92b70dd8171ee8f671765e88c72c457071ef03b209c0c531c53561374de'
