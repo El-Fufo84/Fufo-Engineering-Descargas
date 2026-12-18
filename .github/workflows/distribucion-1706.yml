@@ -1,0 +1,56 @@
+name: Publicar FUFO Engineering 26.12.1706 estable
+on:
+  push:
+    branches: [distribucion-26.12.1706]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: distribucion-1706
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Descargar solo el instalador autorizado y comprobar SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v26.12.1705
+          exe=FUFO_Engineering_Setup_26.12.1706_x64.exe
+          sudo apt-get update -qq && sudo apt-get install -y xdelta3
+          gh release download v26.12.1705 -p FUFO_Engineering_Setup_26.12.1705_x64.exe -O previous.exe
+          echo "28cc884a37369d456eaacea4b990d555a5143f90523275d8bf7ea81babac35c4  previous.exe" | sha256sum -c -
+          mkdir parts
+          cat distribucion/1706/parts.txt | xargs -n2 -P4 bash -c '
+            set -eu
+            for n in 1 2 3; do
+              if gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/git/blobs/$2" > "parts/$1" && test "$(git hash-object "parts/$1")" = "$2"; then exit 0; fi
+              sleep 5
+            done
+            exit 1' _
+          cat parts/* > installer.delta
+          echo "41619383a5631f914fcb9428117522b8ef5d6f56c5693e68cf1dd1528c0f39f5  installer.delta" | sha256sum -c -
+          xdelta3 -d -B 536870912 -s previous.exe installer.delta "$exe"
+          test "$(stat -c %s "$exe")" = 461258752
+          echo "0d30abae6fbc57a8c95205ebb7bad6e8f6f023458029a053950a842234e785f9  $exe" | tee SHA256SUMS | sha256sum -c -
+      - name: Subir en borrador, verificar activos y activar última estable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          exe=FUFO_Engineering_Setup_26.12.1706_x64.exe
+          gh release create v26.12.1706 --draft --target main --title 'FUFO Engineering 26.12.1706' --notes-file distribucion/1706/NOTAS.md
+          gh release upload v26.12.1706 "$exe" SHA256SUMS
+          rid=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name=="v26.12.1706" and .draft==true) | .id')
+          test -n "$rid"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$rid/assets" > assets.json
+          jq -e --arg exe "$exe" 'any(.[]; .name==$exe and .state=="uploaded" and .size==461258752 and .digest=="sha256:0d30abae6fbc57a8c95205ebb7bad6e8f6f023458029a053950a842234e785f9") and any(.[]; .name=="SHA256SUMS" and .state=="uploaded")' assets.json
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v26.12.1705
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$rid" -F draft=false -F prerelease=false -f make_latest=true --jq '.tag_name + " " + (.draft|tostring) + " " + (.prerelease|tostring)'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v26.12.1706
