@@ -1,0 +1,43 @@
+name: Publicar FUFO Engineering 26.12.1705 estable
+on:
+  push:
+    branches: [distribucion-26.12.1705]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: distribucion-1705
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Descargar solo el instalador autorizado y comprobar SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v26.12.1704
+          exe=FUFO_Engineering_Setup_26.12.1705_x64.exe
+          curl --silent --show-error --fail --location --retry 3 --proto '=https' "$(cat distribucion/1705/installer-url.txt)" -o "$exe"
+          test "$(stat -c %s "$exe")" = 461177344
+          echo "28cc884a37369d456eaacea4b990d555a5143f90523275d8bf7ea81babac35c4  $exe" | tee SHA256SUMS | sha256sum -c -
+      - name: Subir en borrador, verificar activos y activar última estable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          exe=FUFO_Engineering_Setup_26.12.1705_x64.exe
+          gh release create v26.12.1705 --draft --target main --title 'FUFO Engineering 26.12.1705' --notes-file distribucion/1705/NOTAS.md
+          gh release upload v26.12.1705 "$exe" SHA256SUMS
+          rid=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name=="v26.12.1705" and .draft==true) | .id')
+          test -n "$rid"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$rid/assets" > assets.json
+          jq -e --arg exe "$exe" 'any(.[]; .name==$exe and .state=="uploaded" and .size==461177344 and .digest=="sha256:28cc884a37369d456eaacea4b990d555a5143f90523275d8bf7ea81babac35c4") and any(.[]; .name=="SHA256SUMS" and .state=="uploaded")' assets.json
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v26.12.1704
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$rid" -F draft=false -F prerelease=false -f make_latest=true --jq '.tag_name + " " + (.draft|tostring) + " " + (.prerelease|tostring)'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v26.12.1705
