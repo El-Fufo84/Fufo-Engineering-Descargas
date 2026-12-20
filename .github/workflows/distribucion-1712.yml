@@ -1,0 +1,85 @@
+name: Publicar FUFO Engineering 26.12.1712 estable
+on:
+  push:
+    branches: [distribucion-26.12.1712]
+    paths:
+      - '.github/workflows/distribucion-1712.yml'
+      - 'distribucion/1712/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: distribucion-1712
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'El-Fufo84/Fufo-Engineering-Descargas' && github.ref == 'refs/heads/distribucion-26.12.1712'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      EXE: FUFO_Engineering_Setup_26.12.1712_x64.exe
+      TARGET: 50a1397a8311319d461de393bd2886e70cbe98db
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar la compilación Windows x64 y su origen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v26.12.1711
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$TARGET"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xdelta3
+          gh release download v26.12.1711 -p FUFO_Engineering_Setup_26.12.1711_x64.exe -O previous.exe
+          echo "6820f85f1f6de61ff3999f8c8f957b0d8a042711c5fe529768f472c2480e716e  previous.exe" | sha256sum -c -
+          mkdir parts
+          awk 'NF != 2 || $1 !~ /^[0-9]+$/ || $2 !~ /^[a-f0-9]+$/ || length($2)!=40 {exit 1}' distribucion/1712/partes.txt
+          xargs -a distribucion/1712/partes.txt -n2 -P4 bash -c '
+            set -eu
+            for n in 1 2 3; do
+              if gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/git/blobs/$2" > "parts/$1" && test "$(git hash-object "parts/$1")" = "$2"; then exit 0; fi
+              sleep 5
+            done
+            exit 1' _
+          cat parts/* > installer.delta
+          echo "d8ae61d3bf0b38bde8879f3950c45f1c6375f5532cce4820fc312cde05e4b774  installer.delta" | sha256sum -c -
+          xdelta3 -d -B 536870912 -s previous.exe installer.delta "$EXE"
+          test "$(stat -c %s "$EXE")" = 461459968
+          echo "8e9358aa000f880f5da44f1bdd50cf1609bbcde308534aeb9870c189c9faecd3  $EXE" | sha256sum -c -
+      - name: Subir en borrador, verificar el instalador y activar la actualización estable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v26.12.1711
+          tag=v26.12.1712
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > releases.json
+          jq -e --arg tag "$tag" 'all(.[]; .tag_name != $tag)' releases.json >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref' > existing.txt
+          if grep -Fxq "refs/tags/$tag" existing.txt; then echo 'Etiqueta ya existente, cancelando para conservarla.' >&2; exit 1; fi
+          gh release create "$tag" --draft --target "$TARGET" --title 'FUFO Engineering 26.12.1712 · Windows x64' --notes-file distribucion/1712/NOTAS.md "$EXE"
+          # La lista de lanzamientos puede tardar en reflejar un borrador nuevo.
+          for n in 1 2 3 4 5 6; do
+            rid=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=$((90+n))" --jq '.[] | select(.tag_name=="v26.12.1712" and .draft==true) | .id')
+            if [[ "$rid" =~ ^[0-9]+$ ]]; then break; fi
+            sleep 4
+          done
+          [[ "$rid" =~ ^[0-9]+$ ]]
+          for n in 1 2 3 4 5 6; do
+            gh api "repos/$GITHUB_REPOSITORY/releases/$rid/assets?per_page=$((30+n))" > assets.json
+            if jq -e --arg exe "$EXE" 'length==1 and .[0].name==$exe and .[0].state=="uploaded" and .[0].size==461459968 and .[0].digest=="sha256:8e9358aa000f880f5da44f1bdd50cf1609bbcde308534aeb9870c189c9faecd3"' assets.json; then break; fi
+            sleep 4
+          done
+          jq -e --arg exe "$EXE" 'length==1 and .[0].name==$exe and .[0].state=="uploaded" and .[0].size==461459968 and .[0].digest=="sha256:8e9358aa000f880f5da44f1bdd50cf1609bbcde308534aeb9870c189c9faecd3"' assets.json
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$rid" --jq '.draft')" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v26.12.1711
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$rid" -F draft=false -F prerelease=false -f make_latest=true --jq '.html_url'
+          for n in 1 2 3 4 5 6 7; do
+            if test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .id)" = "$rid"; then break; fi
+            sleep 5
+          done
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .id)" = "$rid"
+          gh release download "$tag" --pattern "$EXE" -O verificar.exe
+          echo "8e9358aa000f880f5da44f1bdd50cf1609bbcde308534aeb9870c189c9faecd3  verificar.exe" | sha256sum -c -
